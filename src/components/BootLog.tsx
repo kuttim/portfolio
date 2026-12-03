@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-export type BootLine = { text: string; status?: "ok" | "warn"; gap?: number };
+export type BootLine = { text: string; status?: "ok" | "warn"; gap?: number; spaceBefore?: boolean };
 
 // Made-up boot log drawn onto the laptop screen. One line at a time, ms between lines in `gap`.
 export const BOOT_LINES: BootLine[] = [
@@ -12,8 +12,7 @@ export const BOOT_LINES: BootLine[] = [
   { text: "starting plant-watering.service (overdue)", status: "warn", gap: 570 },
   { text: "net: licenseledger.app", status: "ok", gap: 450 },
   { text: "warming up cursor", status: "ok", gap: 510 },
-  { text: "", gap: 160 },
-  { text: "welcome, visitor.", gap: 570 },
+  { text: "welcome, visitor.", gap: 570, spaceBefore: true },
   { text: "$ ./portfolio --open", gap: 570 },
 ];
 
@@ -52,6 +51,7 @@ export function makeBootScreen() {
     ctx.shadowBlur = f * 0.3;
     for (let i = 0; i < shown; i++) {
       const l = BOOT_LINES[i];
+      if (l.spaceBefore) y += lh; // blank row, so the cursor never sits alone on an empty line
       const cmd = l.text.startsWith("$");
       ctx.font = `${cmd ? 700 : 500} ${f}px ${base}`;
       ctx.fillStyle = cmd ? "#e6ffe9" : "#b9f5c0";

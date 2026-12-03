@@ -40,9 +40,9 @@ export function Contact() {
 
   return (
     <section className="section" id="contact">
-      <p className="cmd"><span>$</span> mail -s "hello" {profile.handle}</p>
+      <p className="cmd"><span>$</span> mail -s "hello" "{profile.name}"</p>
       <div className="mail">
-        <h2>Have something worth building?</h2>
+        <h2>Got something in mind? I’d love to hear about it.</h2>
 
         {status === "sent" ? (
           <p className="mail__done" role="status">
