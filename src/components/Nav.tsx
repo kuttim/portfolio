@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
+import { useEffect, useState, type ReactNode } from "react";
+import { motion, useScroll, useSpring } from "motion/react";
 import { profile } from "../data";
 import { sound } from "../lib/sound";
 
@@ -76,52 +76,48 @@ function useActiveSection(ids: string[]) {
 
 /* ───────── dock ───────── */
 
-const small = typeof innerWidth !== "undefined" && innerWidth < 560;
-const BASE = small ? 42 : 48;
-const PEAK = small ? 52 : 76;
-const reduceMotion = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-function DockItem({ mouseX, label, children, active, href, external, onClick, pressed }: {
-  mouseX: MotionValue<number>;
+function DockLink({ label, children, active, href, onClick }: {
   label: string;
   children: ReactNode;
-  active?: boolean;
+  active: boolean;
+  href: string;
+  onClick: () => void;
+}) {
+  return (
+    <a
+      className={`dock__link ${active ? "is-active" : ""}`}
+      href={href}
+      aria-current={active ? "true" : undefined}
+      onClick={onClick}
+    >
+      {active && (
+        <motion.span
+          layoutId="dock-pill"
+          className="dock__pill"
+          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+        />
+      )}
+      <span className="dock__icon">{children}</span>
+      <span className="dock__label">{label}</span>
+    </a>
+  );
+}
+
+function DockIcon({ label, children, href, onClick, pressed }: {
+  label: string;
+  children: ReactNode;
   href?: string;
-  external?: boolean;
   onClick?: () => void;
   pressed?: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  // distance from the pointer to this tile's centre -> how much it grows (macOS dock style)
-  const distance = useTransform(mouseX, (x) => {
-    const r = ref.current?.getBoundingClientRect();
-    return r ? x - (r.left + r.width / 2) : Infinity;
-  });
-  const target = useTransform(distance, [-150, 0, 150], [BASE, PEAK, BASE]);
-  const size = useSpring(target, { mass: 0.12, stiffness: 220, damping: 15 });
-
-  return (
-    <motion.div className="dock__slot" ref={ref} style={{ width: size, height: size }}>
-      {href ? (
-        <a
-          className={`dock__tile ${active ? "is-active" : ""}`}
-          href={href}
-          target={external ? "_blank" : undefined}
-          rel={external ? "noreferrer" : undefined}
-          aria-label={label}
-          aria-current={active ? "true" : undefined}
-          onClick={onClick}
-        >
-          {children}
-        </a>
-      ) : (
-        <button className={`dock__tile ${pressed ? "is-on" : ""}`} onClick={onClick} aria-label={label} aria-pressed={pressed}>
-          {children}
-        </button>
-      )}
-      <span className="dock__tip">{label}</span>
-      {active && <i className="dock__dot" />}
-    </motion.div>
+  return href ? (
+    <a className="dock__btn" href={href} target="_blank" rel="noreferrer" aria-label={label} title={label} onClick={onClick}>
+      {children}
+    </a>
+  ) : (
+    <button className={`dock__btn ${pressed ? "is-on" : ""}`} onClick={onClick} aria-label={label} title={label} aria-pressed={pressed}>
+      {children}
+    </button>
   );
 }
 
@@ -132,7 +128,6 @@ const SECTIONS = [
 ];
 
 export function Nav() {
-  const mouseX = useMotionValue(Infinity);
   const [soundOn, setSoundOn] = useState(sound.enabled);
   const time = useClock(profile.timezone);
   const active = useActiveSection(SECTIONS.map((s) => s.id));
@@ -174,29 +169,26 @@ export function Nav() {
         initial={{ y: 90, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.2, duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        onMouseMove={(e) => { if (!reduceMotion) mouseX.set(e.clientX); }}
-        onMouseLeave={() => mouseX.set(Infinity)}
       >
         {SECTIONS.map((s) => (
-          <DockItem key={s.id} mouseX={mouseX} label={s.label} href={`#${s.id}`} active={active === s.id} onClick={tick}>
+          <DockLink key={s.id} label={s.label} href={`#${s.id}`} active={active === s.id} onClick={tick}>
             {s.icon}
-          </DockItem>
+          </DockLink>
         ))}
         <span className="dock__sep" />
         {github && (
-          <DockItem mouseX={mouseX} label="GitHub" href={github.href} external onClick={() => sound.play("click")}>
+          <DockIcon label="GitHub" href={github.href} onClick={() => sound.play("click")}>
             <GitHub />
-          </DockItem>
+          </DockIcon>
         )}
         {linkedin && (
-          <DockItem mouseX={mouseX} label="LinkedIn" href={linkedin.href} external onClick={() => sound.play("click")}>
+          <DockIcon label="LinkedIn" href={linkedin.href} onClick={() => sound.play("click")}>
             <LinkedIn />
-          </DockItem>
+          </DockIcon>
         )}
-        <span className="dock__sep" />
-        <DockItem mouseX={mouseX} label={soundOn ? "Sound on" : "Sound off"} onClick={toggleSound} pressed={soundOn}>
+        <DockIcon label={soundOn ? "Sound on" : "Sound off"} onClick={toggleSound} pressed={soundOn}>
           <Speaker on={soundOn} />
-        </DockItem>
+        </DockIcon>
       </motion.nav>
     </>
   );
