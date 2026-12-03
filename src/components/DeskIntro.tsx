@@ -4,12 +4,13 @@ import { RoundedBox, useCursor } from "@react-three/drei";
 import { AnimatePresence, motion } from "motion/react";
 import * as THREE from "three";
 import { sound } from "../lib/sound";
+import { BOOT_LINES, makeBootScreen } from "./BootLog";
 
 /* ─────────────────────────────────────────────────────────────
-   A late-night desk. Click the laptop: the lid opens and the real
-   portfolio is already on the screen, small, across the desk.
+   A late-night desk. Click the laptop: the lid opens and a boot log
+   prints on the screen, line by line, across the desk.
    Then the camera pushes in until the page fills the window and
-   hands over to the live site.
+   hands over to the real site.
    ───────────────────────────────────────────────────────────── */
 
 type Phase = "idle" | "opening" | "zoom";
@@ -91,9 +92,12 @@ function useCanvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingConte
 
 /* ---------- objects ---------- */
 
-function Laptop({ phase, setPhase, screenRef, screenW, screenH }: {
+function Laptop({ phase, setPhase, screenRef, screenW, screenH, screenMap, bootDone, onScreenOn }: {
   phase: Phase;
   setPhase: (p: Phase) => void;
+  screenMap: THREE.Texture;
+  bootDone: boolean;
+  onScreenOn: () => void;
   screenRef: React.RefObject<THREE.Mesh | null>;
   screenW: number;
   screenH: number;
@@ -101,6 +105,7 @@ function Laptop({ phase, setPhase, screenRef, screenW, screenH }: {
   const lid = useRef<THREE.Group>(null);
   const glow = useRef<THREE.PointLight>(null);
   const hold = useRef(0);
+  const screenOn = useRef(false);
   const { hovered, bind } = useHover();
   const lidW = screenW + 0.12;
 
@@ -109,13 +114,18 @@ function Laptop({ phase, setPhase, screenRef, screenW, screenH }: {
     const target = phase === "idle" ? (hovered ? LID_CLOSED - 0.18 : LID_CLOSED) : LID_OPEN;
     g.rotation.x = damp(g.rotation.x, target, phase === "idle" ? 10 : 3.2, dt);
 
-    // lid up -> let the visitor see the page on the screen for a beat -> zoom in
-    if (phase === "opening" && Math.abs(g.rotation.x - LID_OPEN) < 0.03) {
+    const amt = THREE.MathUtils.clamp((LID_CLOSED - g.rotation.x) / (LID_CLOSED - LID_OPEN), 0, 1);
+    // the screen is lit once the lid is mostly up: start the boot log then, so every line is seen
+    if (phase === "opening" && amt > 0.6 && !screenOn.current) {
+      screenOn.current = true;
+      onScreenOn();
+    }
+    // lid up and boot log finished -> a short beat -> zoom in
+    if (phase === "opening" && bootDone && Math.abs(g.rotation.x - LID_OPEN) < 0.03) {
       hold.current += dt;
-      if (hold.current > (reduceMotion ? 0.2 : 1.1)) setPhase("zoom");
+      if (hold.current > (reduceMotion ? 0.2 : 0.6)) setPhase("zoom");
     }
     // the screen lights the desk as the lid opens
-    const amt = THREE.MathUtils.clamp((LID_CLOSED - g.rotation.x) / (LID_CLOSED - LID_OPEN), 0, 1);
     if (glow.current) glow.current.intensity = damp(glow.current.intensity, amt * 1.8, 5, dt);
   });
 
@@ -154,14 +164,14 @@ function Laptop({ phase, setPhase, screenRef, screenW, screenH }: {
         <RoundedBox args={[lidW, 0.86, 0.035]} radius={0.016} position={[0, 0.43, -0.0175]} castShadow>
           <meshStandardMaterial color="#aaa397" metalness={0.5} roughness={0.5} />
         </RoundedBox>
-        {/* bezel + screen. The live page is laid over the screen mesh by the camera rig. */}
+        {/* bezel + screen. The screen shows the boot log texture. */}
         <mesh position={[0, 0.43, 0.0005]}>
           <planeGeometry args={[lidW - 0.04, 0.82]} />
           <meshStandardMaterial color="#0b0b0a" roughness={0.3} />
         </mesh>
         <mesh ref={screenRef} position={[0, 0.44, 0.001]}>
           <planeGeometry args={[screenW, screenH]} />
-          <meshBasicMaterial color="#121110" toneMapped={false} />
+          <meshBasicMaterial map={screenMap} toneMapped={false} />
         </mesh>
         <pointLight ref={glow} position={[0, 0.44, 0.35]} color="#ffe6cc" intensity={0} distance={3} decay={2} />
       </group>
@@ -647,33 +657,9 @@ function Room() {
   );
 }
 
-/**
- * CSS matrix3d that maps a w×h box onto any quad (corners TL, TR, BR, BL in px).
- * This is what lets a flat iframe sit on the tilted, perspective-projected laptop screen.
- */
-function quadMatrix(w: number, h: number, q: number[][]) {
-  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
-  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
-  const dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
-  let a: number, b: number, c: number, d: number, g: number, hh: number;
-  if (Math.abs(dx3) < 1e-9 && Math.abs(dy3) < 1e-9) {
-    g = 0; hh = 0;
-    a = x1 - x0; b = y1 - y0; c = x3 - x0; d = y3 - y0;
-  } else {
-    const det = dx1 * dy2 - dx2 * dy1;
-    g = (dx3 * dy2 - dx2 * dy3) / det;
-    hh = (dx1 * dy3 - dx3 * dy1) / det;
-    a = x1 - x0 + g * x1; b = y1 - y0 + g * y1;
-    c = x3 - x0 + hh * x3; d = y3 - y0 + hh * y3;
-  }
-  return `matrix3d(${a / w},${b / w},0,${g / w},${c / h},${d / h},0,${hh / h},0,0,1,0,${x0},${y0},0,1)`;
-}
-
-function CameraRig({ phase, screenRef, frameRef, screenW, screenH, onNear, onDone }: {
+function CameraRig({ phase, screenRef, screenH, onNear, onDone }: {
   phase: Phase;
   screenRef: React.RefObject<THREE.Mesh | null>;
-  frameRef: React.RefObject<HTMLIFrameElement | null>;
-  screenW: number;
   screenH: number;
   onNear: () => void;
   onDone: () => void;
@@ -681,16 +667,6 @@ function CameraRig({ phase, screenRef, frameRef, screenW, screenH, onNear, onDon
   const look = useRef(new THREE.Vector3(0, 0.35, 0));
   const dive = useRef<{ t: number; fromPos: THREE.Vector3; fromLook: THREE.Vector3; toPos: THREE.Vector3; toLook: THREE.Vector3 } | null>(null);
   const flags = useRef({ near: false, done: false });
-  const corners = useMemo(
-    () => [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => new THREE.Vector3((x * screenW) / 2, (y * screenH) / 2, 0)),
-    [screenW, screenH],
-  );
-  const tmp = useMemo(() => new THREE.Vector3(), []);
-  const nrm = useMemo(() => new THREE.Vector3(), []);
-  const dir = useMemo(() => new THREE.Vector3(), []);
-  const quat = useMemo(() => new THREE.Quaternion(), []);
-  const lastSize = useRef("");
-
   useFrame((state, dt) => {
     const cam = state.camera as THREE.PerspectiveCamera;
 
@@ -724,35 +700,6 @@ function CameraRig({ phase, screenRef, frameRef, screenW, screenH, onNear, onDon
       if (!flags.current.near && d.t > 0.86) { flags.current.near = true; onNear(); }
       if (d.t >= 1 && !flags.current.done) { flags.current.done = true; onDone(); }
     }
-
-    // Lay the live page over the 3D screen: project the 4 screen corners to pixels
-    // and warp the iframe onto that quad. Runs after the camera moved, every frame.
-    const s = screenRef.current;
-    const fr = frameRef.current;
-    if (!s || !fr) return;
-    cam.updateMatrixWorld();
-    s.updateWorldMatrix(true, false);
-    const W = state.size.width;
-    const H = state.size.height;
-    const FW = Math.round((H * screenW) / screenH);
-    const key = FW + "x" + H;
-    if (lastSize.current !== key) {
-      lastSize.current = key;
-      fr.style.width = FW + "px";
-      fr.style.height = H + "px";
-    }
-    // fade the page in as the lid turns the screen toward the camera
-    s.getWorldPosition(tmp);
-    nrm.set(0, 0, 1).applyQuaternion(s.getWorldQuaternion(quat));
-    dir.copy(cam.position).sub(tmp).normalize();
-    fr.style.opacity = String(THREE.MathUtils.clamp((nrm.dot(dir) - 0.1) / 0.3, 0, 1));
-    const q = corners.map((c) => {
-      const v = c.clone();
-      s.localToWorld(v);
-      v.project(cam);
-      return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H];
-    });
-    fr.style.transform = quadMatrix(FW, H, q);
   });
   return null;
 }
@@ -772,8 +719,35 @@ export default function DeskIntro({ onDone, onPortal }: { onDone: () => void; on
   const [toast, setToast] = useState<{ id: number; text: string } | null>(null);
   const [aspect, setAspect] = useState(1.6);
   const screenRef = useRef<THREE.Mesh>(null);
-  const frameRef = useRef<HTMLIFrameElement>(null);
   const toastTimer = useRef(0);
+
+  // Boot log on the laptop screen: starts when the lid is up, reveals one line at a time.
+  const boot = useMemo(() => makeBootScreen(), []);
+  const [bootRun, setBootRun] = useState(false);
+  const [bootDone, setBootDone] = useState(false);
+  useEffect(() => () => boot.dispose(), [boot]);
+  useEffect(() => boot.setAspect(aspect), [boot, aspect]);
+  useEffect(() => {
+    if (!bootRun) return;
+    if (reduceMotion) { boot.show(BOOT_LINES.length); setBootDone(true); return; }
+    let i = 0;
+    let t: ReturnType<typeof setTimeout>;
+    const next = () => {
+      i += 1;
+      boot.show(i);
+      sound.play("tick");
+      if (i < BOOT_LINES.length) t = setTimeout(next, BOOT_LINES[i].gap ?? 450);
+      else setBootDone(true);
+    };
+    t = setTimeout(next, BOOT_LINES[0].gap ?? 450);
+    return () => clearTimeout(t);
+  }, [bootRun, boot]);
+  // blinking cursor
+  useEffect(() => {
+    if (reduceMotion) return;
+    const id = setInterval(() => boot.blink(), 530);
+    return () => clearInterval(id);
+  }, [boot]);
 
   // The laptop screen takes the shape of the window, so the zoom lands pixel-for-pixel.
   const screenH = 0.738;
@@ -822,7 +796,7 @@ export default function DeskIntro({ onDone, onPortal }: { onDone: () => void; on
         <pointLight position={[0, 1.2, 1.9]} color="#ffd9b0" intensity={lampOn ? 1.8 : 0.15} distance={4.5} decay={2} />
         <Room />
         <Lamp on={lampOn} onToggle={toggleLamp} />
-        <Laptop phase={phase} setPhase={setPhase} screenRef={screenRef} screenW={screenW} screenH={screenH} />
+        <Laptop phase={phase} setPhase={setPhase} screenRef={screenRef} screenW={screenW} screenH={screenH} screenMap={boot.texture} bootDone={bootDone} onScreenOn={() => setBootRun(true)} />
         <Mug notify={notify} />
         <Plant notify={notify} />
         <StickyNotes />
@@ -830,23 +804,11 @@ export default function DeskIntro({ onDone, onPortal }: { onDone: () => void; on
         <CameraRig
           phase={phase}
           screenRef={screenRef}
-          frameRef={frameRef}
-          screenW={screenW}
           screenH={screenH}
           onNear={onPortal}
           onDone={onDone}
         />
       </Canvas>
-
-      {/* The real portfolio, running live. The camera rig warps it onto the laptop screen. */}
-      <iframe
-        ref={frameRef}
-        className="desk__frame"
-        src={`${import.meta.env.BASE_URL}?nointro`}
-        title="Portfolio preview"
-        tabIndex={-1}
-        aria-hidden
-      />
 
       {/* HTML overlay */}
 

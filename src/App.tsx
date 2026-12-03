@@ -1,10 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Field } from "./components/Field";
 import { Nav } from "./components/Nav";
 import { Hero } from "./components/Hero";
 import { Projects } from "./components/Projects";
 import { Experience } from "./components/Experience";
+import { Contact } from "./components/Contact";
 import { profile } from "./data";
 
 // The 3D intro (three.js) is code-split so the main site stays light.
@@ -57,16 +57,16 @@ export default function App() {
       </AnimatePresence>
       {siteOn && (
         <>
-          <Field />
           <Nav />
           <main>
             <Hero instant={fromDesk} />
             <Projects />
             <Experience />
+            <Contact />
           </main>
           <footer className="footer">
             <span>© {new Date().getFullYear()} {profile.name}</span>
-            <span>built with react, three.js, motion &amp; too many tokens</span>
+            <span>react · three.js · motion</span>
             <button onClick={() => { sessionStorage.removeItem("seen-intro"); location.reload(); }}>replay intro ↺</button>
           </footer>
         </>

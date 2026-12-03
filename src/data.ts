@@ -10,7 +10,7 @@ export const profile = {
   role: "Software engineer",
   // Wrap a word in *asterisks* to highlight it. Each item fades in separately.
   tagline: ["I *design* the interface,", "*write* the code behind it,", "and *build* weird little things nobody asked for."],
-  email: "hello@example.com",
+  email: "hello@mikk.fyi",
   location: "Viljandi, Estonia",
   timezone: "Europe/Tallinn",
   socials: [
@@ -44,7 +44,6 @@ export const experience: Job[] = [
     period: "2023 — now",
     notes: [
       "why-did-you-fetch: catches duplicate and needlessly sequential network requests in dev. On npm, 9 stars",
-      "ts-docs-gen: generates docs by parsing a TypeScript codebase for types, interfaces and classes",
     ],
   },
   {
@@ -62,7 +61,7 @@ export const experience: Job[] = [
     period: "2026",
     notes: [
       "Claude Usage Bar: a SwiftUI menu bar app for your Claude limits",
-      "SmartPosti Tracker: a Python CLI for parcels. A guess-the-number game in Bun",
+      "Guess the Number: a terminal game in Bun",
     ],
   },
   {
@@ -87,7 +86,10 @@ export type Project = {
   fit?: "cover" | "contain";
   bg?: string;
   cover?: Cover;
+  /** Live site / main link. The whole card opens this. */
   href?: string;
+  /** Public source code. If set, the card shows a GitHub icon; otherwise it shows the domain. */
+  repo?: string;
 };
 
 export const projects: Project[] = [
@@ -108,6 +110,7 @@ export const projects: Project[] = [
     blurb: "Split shared costs on trips and in flats. Add expenses, see who pays whom. Estonian-language, with a public dev diary.",
     image: "/shots/jagame.jpg",
     href: "https://jagame.vercel.app",
+    repo: "https://github.com/kuttim/jagame",
   },
   {
     title: "why-did-you-fetch",
@@ -117,23 +120,29 @@ export const projects: Project[] = [
     blurb: "Spots duplicate and needlessly sequential network requests while you develop, with warnings pointing at the call site.",
     image: "/shots/why-did-you-fetch.jpg",
     href: "https://kuttim.github.io/why-did-you-fetch/",
+    repo: "https://github.com/kuttim/why-did-you-fetch",
   },
   {
     title: "Claude Usage Bar",
     org: "macOS · Swift",
     kind: "lab",
     year: "2026",
-    blurb: "A menu bar app with live progress bars for your Claude 5-hour and weekly limits.",
+    blurb: "A menu bar app with live progress bars for your Claude 5-hour and weekly limits. Built with SwiftUI, it sits in the menu bar and shows how much of each limit you have used at a glance.",
     image: "/shots/claude-popover-dark.png",
     fit: "contain",
     bg: "#1b1a19",
     href: "https://github.com/kuttim/claude-usage-bar",
+    repo: "https://github.com/kuttim/claude-usage-bar",
+  },
+  {
+    title: "Guess the Number",
+    org: "terminal game · Bun",
+    kind: "lab",
+    year: "2026",
+    blurb: "A small terminal game. The computer picks a number, you guess, and it says higher or lower. Fewer misses means a better score, kept on a leaderboard.",
+    image: "/shots/guess-the-number.png",
+    href: "https://github.com/kuttim/bun-game",
+    repo: "https://github.com/kuttim/bun-game",
   },
 ];
 
-/** Smaller things without a visual, listed under the carousel. */
-export const moreWork = [
-  { title: "SmartPosti Tracker", note: "Python CLI", href: "https://github.com/kuttim/smartposti-tracker" },
-  { title: "ts-docs-gen", note: "TypeScript docs generator", href: "https://github.com/kuttim/ts-docs-gen" },
-  { title: "Guess the Number", note: "terminal game, Bun", href: "https://github.com/kuttim/bun-game" },
-];

@@ -1,75 +1,63 @@
-import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 import { profile } from "../data";
-import { Mascot } from "./Mascot";
+import { sound } from "../lib/sound";
 
-const ease = [0.22, 1, 0.36, 1] as const;
+const reduceMotion = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function BouncyWord({ text, delay = 0, instant = false }: { text: string; delay?: number; instant?: boolean }) {
-  return (
-    <span className="bouncy" aria-label={text}>
-      {[...text].map((ch, i) => (
-        <motion.span
-          key={i}
-          aria-hidden
-          initial={instant ? false : { y: "110%" }}
-          animate={{ y: 0 }}
-          transition={{ duration: 0.9, ease, delay: delay + i * 0.035 }}
-          whileHover={{ y: -14, rotate: (i % 2 ? 1 : -1) * 8, color: "#ff6b2c", transition: { type: "spring", stiffness: 500, damping: 12 } }}
-        >
-          {ch === " " ? " " : ch}
-        </motion.span>
-      ))}
-    </span>
-  );
+/** Types `text` out one character at a time, then calls onDone. */
+function Typed({ text, instant, onDone }: { text: string; instant: boolean; onDone: () => void }) {
+  const [n, setN] = useState(instant ? text.length : 0);
+  useEffect(() => {
+    if (instant) { onDone(); return; }
+    if (n >= text.length) {
+      const t = setTimeout(onDone, 260);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => setN(n + 1), 38);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n, instant]);
+  return <>{text.slice(0, n)}</>;
 }
+
+const COMMANDS = ["whoami", "cat role.txt", "echo $LOCATION"];
 
 /** instant: the visitor already watched this page animate on the laptop screen, so don't replay it. */
 export function Hero({ instant = false }: { instant?: boolean }) {
-  const [first, ...rest] = profile.name.split(" ");
+  const skip = instant || reduceMotion;
+  const [stage, setStage] = useState(skip ? COMMANDS.length : 0);
+  const next = () => setStage((s) => s + 1);
+
+  const line = (i: number) =>
+    stage >= i && (
+      <p className="cmd">
+        <span>$</span>{" "}
+        {stage === i ? <Typed text={COMMANDS[i]} instant={false} onDone={next} /> : COMMANDS[i]}
+        {stage === i && <i className="cursor" />}
+      </p>
+    );
+
   return (
     <section className="hero" id="top">
+      {line(0)}
+      {stage > 0 && <h1 className="hero__name">{profile.name}{stage >= COMMANDS.length && <i className="cursor" />}</h1>}
 
-      <Mascot />
+      {line(1)}
+      {stage > 1 && <p className="hero__role">{profile.title}. {profile.tagline.join(" ").replace(/\*/g, "")}</p>}
 
-      <h1 className="hero__name">
-        <BouncyWord text={first} delay={0.1} instant={instant} />
-        <BouncyWord text={rest.join(" ")} delay={0.3} instant={instant} />
-      </h1>
+      {line(2)}
+      {stage > 2 && <p>{profile.location}</p>}
 
-      <motion.p
-        className="hero__title"
-        initial={instant ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.7, duration: 0.8 }}
-      >
-        {profile.title}
-      </motion.p>
-
-      <p className="hero__tagline">
-        {profile.tagline.map((t, i) => (
-          <motion.span
-            key={t}
-            initial={instant ? false : { opacity: 0, y: 14, filter: "blur(6px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            transition={{ delay: 0.9 + i * 0.15, duration: 0.8, ease }}
-          >
-            {t.split(/(\*[^*]+\*)/).map((part, k) =>
-              part.startsWith("*") ? <mark key={k}>{part.slice(1, -1)}</mark> : part,
-            )}{" "}
-          </motion.span>
-        ))}
-      </p>
-
-      <motion.a
-        href="#work"
-        className="hero__scroll"
-        initial={instant ? false : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.6 }}
-      >
-        <span>scroll</span>
-        <motion.i animate={{ y: [0, 8, 0] }} transition={{ duration: 1.6, repeat: Infinity }}>↓</motion.i>
-      </motion.a>
+      {stage >= COMMANDS.length && (
+        <div className="hero__cta">
+          <a className="btn btn--solid" href="#work" onClick={() => sound.play("click")}>./view-work.sh</a>
+          {profile.socials.map((s) => (
+            <a key={s.label} className="btn" href={s.href} target="_blank" rel="noreferrer" onClick={() => sound.play("click")}>
+              {s.label.toLowerCase()} ↗
+            </a>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
