@@ -44,3 +44,19 @@ jobs:
           rsync -az --delete \
             -e "ssh -i ~/.ssh/id_deploy" \
             dist/ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
+
+      # Contact form backend (server/). The real .env lives only on the server and is never overwritten.
+      - name: Install server dependencies
+        run: npm ci --omit=dev
+        working-directory: server
+
+      - name: Upload contact API and restart it
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          rsync -az --delete --exclude .env \
+            --exclude contact-api.service --exclude .env.example \
+            -e "ssh -i ~/.ssh/id_deploy" \
+            server/ "$SSH_USER@$SSH_HOST:contact-api/"
+          ssh -i ~/.ssh/id_deploy "$SSH_USER@$SSH_HOST" "sudo -n systemctl restart contact-api"

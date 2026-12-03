@@ -111,6 +111,7 @@ main, .footer { position: relative; z-index: 1; }
 .hero__cta { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
 .btn { display: inline-flex; align-items: center; min-height: 46px; padding: 0 1.4rem; border: 1px solid var(--g); color: var(--g); font-weight: 500; overflow-wrap: anywhere; transition: background 0.15s, color 0.15s; }
 .btn:hover { background: var(--g); color: var(--bg); }
+.btn { cursor: pointer; font-family: inherit; font-size: inherit; }
 .btn--solid { background: var(--g); color: var(--bg); font-weight: 700; }
 .btn--solid:hover { background: var(--hi); border-color: var(--hi); }
 
@@ -152,6 +153,22 @@ main, .footer { position: relative; z-index: 1; }
 .mail { display: flex; flex-direction: column; gap: 1.2rem; padding: clamp(1.5rem, 4vw, 2.4rem); border: 1px solid var(--g); box-shadow: 0 0 28px rgba(125, 255, 138, 0.15); }
 .mail h2 { max-width: 20ch; font-size: clamp(1.7rem, 4.5vw, 3rem); line-height: 1.1; letter-spacing: -0.03em; color: var(--hi); }
 .mail .hero__cta { margin-top: 0; }
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem 1.2rem; max-width: 760px; }
+.form__field { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.8rem; color: var(--dim); }
+.form__field--wide, .form__actions { grid-column: 1 / -1; }
+.form input:not(.form__trap), .form textarea {
+  width: 100%; padding: 0.75rem 0.9rem; border: 1px solid var(--gline); background: var(--bg);
+  color: var(--hi); font: inherit; font-size: 0.95rem; caret-color: var(--g); resize: vertical; border-radius: 0;
+}
+.form input:focus, .form textarea:focus { outline: none; border-color: var(--g); box-shadow: 0 0 14px rgba(125, 255, 138, 0.2); }
+.form__trap { position: absolute; left: -9999px; }
+.form__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.form__actions .btn:disabled { opacity: 0.6; cursor: progress; }
+.form__error { color: #ff8a8a; font-size: 0.85rem; }
+.mail__done { font-size: 1rem; line-height: 1.6; }
+.mail__done b { color: var(--g); }
+.mail__again { color: var(--dim); border-bottom: 1px dashed var(--dim); }
+.mail__again:hover { color: var(--g); border-color: var(--g); }
 
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; width: min(1080px, calc(100% - 2.5rem)); margin: 0 auto; padding: 1.4rem 0 2.2rem; border-top: 1px dashed var(--gline); font-size: 0.78rem; color: var(--dim); }
 .footer button { font: inherit; color: var(--dim); }

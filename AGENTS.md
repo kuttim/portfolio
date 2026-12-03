@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repo.
 
 ## Overview
 
-Single-page portfolio: React 19, TypeScript, Vite, three.js (`@react-three/fiber`/`drei`), `motion`. No backend, no test suite.
+Single-page portfolio: React 19, TypeScript, Vite, three.js (`@react-three/fiber`/`drei`), `motion`. Static site plus a tiny contact-form mail server in `server/`. No test suite.
 
 ## Commands
 
@@ -20,6 +20,7 @@ Single-page portfolio: React 19, TypeScript, Vite, three.js (`@react-three/fiber
 - UI sounds are synthesized with the Web Audio API in `src/lib/sound.ts`; don't add audio files.
 - Styling is plain CSS in `src/styles.css`.
 - Project screenshots go in `public/shots/`.
+- The contact form posts to `/api/contact`, served by `server/` (Node + nodemailer) on the VPS behind nginx. SMTP credentials live only in `~/contact-api/.env` on the server, never in the repo. In dev, run `npm start` in `server/` (vite proxies `/api`).
 
 ## Don't touch
 

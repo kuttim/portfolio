@@ -1,0 +1,20 @@
+[Unit]
+Description=Portfolio contact form API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=mikk
+WorkingDirectory=/home/mikk/contact-api
+EnvironmentFile=/home/mikk/contact-api/.env
+ExecStart=/usr/bin/node index.mjs
+Restart=on-failure
+RestartSec=3
+# hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=multi-user.target
